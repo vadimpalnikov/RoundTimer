@@ -17,8 +17,21 @@ jobs:
         run: |
           unzip -q RoundTimer_Android_Project.zip -d source
           test -d source/RoundTimer/app
-          sed -i 's/jvmTarget = "1.8"/jvmTarget = "17"/g' source/RoundTimer/app/build.gradle*
-          sed -i 's/VERSION_1_8/VERSION_17/g' source/RoundTimer/app/build.gradle*
+                    cat >> source/RoundTimer/app/build.gradle.kts <<'EOF'
+
+          android {
+              compileOptions {
+                  sourceCompatibility = JavaVersion.VERSION_17
+                  targetCompatibility = JavaVersion.VERSION_17
+              }
+          }
+
+          tasks.withType<org.jetbrains.kotlin.gradle.tasks.KotlinCompile>().configureEach {
+              kotlinOptions {
+                  jvmTarget = "17"
+              }
+          }
+          EOF
       - name: Set up Java
         uses: actions/setup-java@v4
         with:
