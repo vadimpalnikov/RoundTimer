@@ -75,6 +75,21 @@ jobs:
           distribution: temurin
           java-version: '17'
 
+      - name: Verify signing key
+        env:
+          KEYSTORE_PASSWORD: ${{ secrets.ROUND_TIMER_KEYSTORE_PASSWORD }}
+          KEY_ALIAS: ${{ secrets.ROUND_TIMER_KEY_ALIAS }}
+          KEY_PASSWORD: ${{ secrets.ROUND_TIMER_KEY_PASSWORD }}
+        run: |
+          keytool -certreq \
+            -keystore "$KEYSTORE_PATH" \
+            -storetype JKS \
+            -storepass "$KEYSTORE_PASSWORD" \
+            -keypass "$KEY_PASSWORD" \
+            -alias "$KEY_ALIAS" \
+            -file /tmp/roundtimer-test.csr
+          echo "Signing key verified"
+
       - name: Set up Gradle
         uses: gradle/actions/setup-gradle@v4
         with:
