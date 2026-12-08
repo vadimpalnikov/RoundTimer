@@ -20,6 +20,14 @@ jobs:
         run: |
           unzip -q RoundTimer_Android_Project.zip -d source
           test -d source/RoundTimer/app
+          echo "===== PROJECT FILES ====="
+          find source/RoundTimer -type f \( -name 'build.gradle*' -o -name 'settings.gradle*' -o -name 'gradle-wrapper.properties' -o -name 'gradle.properties' -o -name 'libs.versions.toml' \) -print
+
+          echo "===== GRADLE CONFIGURATION ====="
+          while IFS= read -r file; do
+            echo "----- $file -----"
+            cat "$file"
+          done < <(find source/RoundTimer -type f \( -name 'build.gradle*' -o -name 'settings.gradle*' -o -name 'gradle-wrapper.properties' -o -name 'gradle.properties' -o -name 'libs.versions.toml' \) | sort)
 
           cd source/RoundTimer/app
 
