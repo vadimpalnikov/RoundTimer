@@ -104,7 +104,7 @@ jobs:
           KEYSTORE_PASSWORD: ${{ secrets.ROUND_TIMER_KEYSTORE_PASSWORD }}
           KEY_ALIAS: ${{ secrets.ROUND_TIMER_KEY_ALIAS }}
           KEY_PASSWORD: ${{ secrets.ROUND_TIMER_KEY_PASSWORD }}
-        run: gradle --no-daemon bundleRelease
+        run: gradle --no-daemon bundleRelease assembleRelease
 
       - name: Upload AAB
         uses: actions/upload-artifact@v4
