@@ -22,12 +22,51 @@ jobs:
           test -d source/RoundTimer/app
 
           cd source/RoundTimer/app
+                    python3 - <<'PY'
+          from pathlib import Path
+
+          matches = list(Path("src/main/java").rglob("MainActivity.kt"))
+          if len(matches) != 1:
+              raise SystemExit(f"Expected one MainActivity.kt, found {len(matches)}")
+
+          p = matches[0]
+          s = p.read_text(encoding="utf-8")
+
+          replacements = [
+              ("setPadding(dp(22), dp(22), dp(22), dp(18))",
+               "setPadding(dp(12), dp(8), dp(12), dp(6))"),
+              ("setPadding(0, dp(26), 0, dp(4))",
+               "setPadding(0, dp(8), 0, dp(2))"),
+              ("setPadding(dp(8), dp(18), dp(8), dp(18))",
+               "setPadding(dp(4), dp(6), dp(4), dp(6))"),
+              ("FrameLayout.LayoutParams(dp(270), dp(270), Gravity.CENTER)",
+               "FrameLayout.LayoutParams(dp(210), dp(210), Gravity.CENTER)"),
+              ('text = "03:00"; textSize = 55f;',
+               'text = "03:00"; textSize = 46f;'),
+              ("setPadding(0, dp(12), 0, dp(2))",
+               "setPadding(0, dp(4), 0, dp(2))"),
+              ("topMargin = dp(12); bottomMargin = dp(14)",
+               "topMargin = dp(4); bottomMargin = dp(4)"),
+              ("LinearLayout.LayoutParams(-1, dp(60)).apply { bottomMargin = dp(10) }",
+               "LinearLayout.LayoutParams(-1, dp(48)).apply { bottomMargin = dp(4) }"),
+              ("LinearLayout.LayoutParams(0, dp(54), 1f)",
+               "LinearLayout.LayoutParams(0, dp(42), 1f)"),
+          ]
+
+          for old, new in replacements:
+              if old not in s:
+                  raise SystemExit("Layout pattern not found: " + old)
+              s = s.replace(old, new)
+
+          p.write_text(s, encoding="utf-8")
+          print("Compact layout applied successfully")
+          PY
 
           grep -q 'applicationId = "com.example.roundtimer"' build.gradle.kts
           sed -i 's/applicationId = "com.example.roundtimer"/applicationId = "com.vadimpalnikov.roundtimer"/' build.gradle.kts
 
-          sed -i 's/versionCode = 3/versionCode = 5/' build.gradle.kts
-          sed -i 's/versionName = "1.2"/versionName = "1.3"/' build.gradle.kts
+          sed -i 's/versionCode = 3/versionCode = 6/' build.gradle.kts
+          sed -i 's/versionName = "1.2"/versionName = "1.4"/' build.gradle.kts
 
           cat >> build.gradle.kts <<'EOF'
 
