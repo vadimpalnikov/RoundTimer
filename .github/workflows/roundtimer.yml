@@ -20,8 +20,15 @@ jobs:
         run: |
           unzip -q RoundTimer_Android_Project.zip -d source
           test -d source/RoundTimer/app
-          echo "===== PROJECT FILES ====="
-          find source/RoundTimer -type f \( -name 'build.gradle*' -o -name 'settings.gradle*' -o -name 'gradle-wrapper.properties' -o -name 'gradle.properties' -o -name 'libs.versions.toml' \) -print
+
+          echo "===== ANDROID SOURCE FILES ====="
+          find source/RoundTimer/app/src/main -type f \( -name '*.kt' -o -name '*.xml' \) -print | sort
+
+          echo "===== MAIN SCREEN SOURCE CODE ====="
+          while IFS= read -r file; do
+            echo "----- $file -----"
+            cat "$file"
+          done < <(find source/RoundTimer/app/src/main -type f \( -name '*.kt' -o -path '*/res/layout/*.xml' \) | sort)
 
           echo "===== GRADLE CONFIGURATION ====="
           while IFS= read -r file; do
