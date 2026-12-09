@@ -16,52 +16,12 @@ jobs:
     steps:
       - uses: actions/checkout@v4
 
-      - name: Extract Android project and fix main screen
+      - name: Extract Android project
         run: |
           unzip -q RoundTimer_Android_Project.zip -d source
           test -d source/RoundTimer/app
 
           cd source/RoundTimer/app
-
-          python3 - <<'PY'
-          from pathlib import Path
-
-          matches = list(Path("src/main/java").rglob("MainActivity.kt"))
-          if len(matches) != 1:
-              raise SystemExit(f"Expected one MainActivity.kt, found {len(matches)}")
-
-          p = matches[0]
-          s = p.read_text(encoding="utf-8")
-
-          replacements = [
-              ("setPadding(dp(22), dp(22), dp(22), dp(18))",
-               "setPadding(dp(16), dp(10), dp(16), dp(8))"),
-              ("setPadding(0, dp(26), 0, dp(4))",
-               "setPadding(0, dp(10), 0, dp(2))"),
-              ("setPadding(dp(8), dp(18), dp(8), dp(18))",
-               "setPadding(dp(6), dp(8), dp(6), dp(8))"),
-              ("FrameLayout.LayoutParams(dp(270), dp(270), Gravity.CENTER)",
-               "FrameLayout.LayoutParams(dp(210), dp(210), Gravity.CENTER)"),
-              ('text = "03:00"; textSize = 55f;',
-               'text = "03:00"; textSize = 46f;'),
-              ("setPadding(0, dp(12), 0, dp(2))",
-               "setPadding(0, dp(6), 0, dp(2))"),
-              ("topMargin = dp(12); bottomMargin = dp(14)",
-               "topMargin = dp(6); bottomMargin = dp(6)"),
-              ("LinearLayout.LayoutParams(-1, dp(60)).apply { bottomMargin = dp(10) }",
-               "LinearLayout.LayoutParams(-1, dp(50)).apply { bottomMargin = dp(6) }"),
-              ("LinearLayout.LayoutParams(0, dp(54), 1f)",
-               "LinearLayout.LayoutParams(0, dp(44), 1f)"),
-          ]
-
-          for old, new in replacements:
-              if old not in s:
-                  raise SystemExit("Layout pattern not found: " + old)
-              s = s.replace(old, new)
-
-          p.write_text(s, encoding="utf-8")
-          print("Main screen compact layout applied successfully")
-          PY
 
           grep -q 'applicationId = "com.example.roundtimer"' build.gradle.kts
           sed -i 's/applicationId = "com.example.roundtimer"/applicationId = "com.vadimpalnikov.roundtimer"/' build.gradle.kts
@@ -153,4 +113,3 @@ jobs:
           path: source/RoundTimer/app/build/outputs/bundle/release/app-release.aab
           if-no-files-found: error
           retention-days: 7
-          
