@@ -32,7 +32,7 @@ jobs:
           p = matches[0]
           s = p.read_text(encoding="utf-8")
           print("=== MAINACTIVITY SOURCE ===")
-print(s)
+          print(s)
           replacements = [
               ("setPadding(dp(22), dp(22), dp(22), dp(18))",
                "setPadding(dp(12), dp(8), dp(12), dp(6))"),
