@@ -34,6 +34,9 @@ jobs:
           grep -q 'applicationId = "com.example.roundtimer"' build.gradle.kts
           sed -i 's/applicationId = "com.example.roundtimer"/applicationId = "com.vadimpalnikov.roundtimer"/' build.gradle.kts
 
+          # Set new Google Play version code
+          sed -i 's/versionCode = 3/versionCode = 4/' build.gradle.kts
+
           cat >> build.gradle.kts <<'EOF'
 
           android {
