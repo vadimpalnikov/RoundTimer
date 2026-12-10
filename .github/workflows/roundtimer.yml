@@ -31,8 +31,6 @@ jobs:
 
           p = matches[0]
           s = p.read_text(encoding="utf-8")
-          print("=== MAINACTIVITY SOURCE ===")
-          print(s)
           replacements = [
               ("setPadding(dp(22), dp(22), dp(22), dp(18))",
                "setPadding(dp(12), dp(8), dp(12), dp(6))"),
@@ -52,6 +50,8 @@ jobs:
                "LinearLayout.LayoutParams(-1, dp(48)).apply { bottomMargin = dp(4) }"),
               ("LinearLayout.LayoutParams(0, dp(54), 1f)",
                "LinearLayout.LayoutParams(0, dp(42), 1f)"),
+                             ("        setContentView(root)\n        updateUi()",
+               "        setContentView(root)\n        root.setOnApplyWindowInsetsListener { view, insets ->\n            view.setPadding(dp(12) + insets.systemWindowInsetLeft, dp(8) + insets.systemWindowInsetTop, dp(12) + insets.systemWindowInsetRight, dp(6) + insets.systemWindowInsetBottom)\n            insets\n        }\n        root.requestApplyInsets()\n        updateUi()"),
           ]
 
           for old, new in replacements:
@@ -66,8 +66,8 @@ jobs:
           grep -q 'applicationId = "com.example.roundtimer"' build.gradle.kts
           sed -i 's/applicationId = "com.example.roundtimer"/applicationId = "com.vadimpalnikov.roundtimer"/' build.gradle.kts
 
-          sed -i 's/versionCode = 3/versionCode = 6/' build.gradle.kts
-          sed -i 's/versionName = "1.2"/versionName = "1.4"/' build.gradle.kts
+          sed -i 's/versionCode = 3/versionCode = 7/' build.gradle.kts
+          sed -i 's/versionName = "1.2"/versionName = "1.5"/' build.gradle.kts
 
           cat >> build.gradle.kts <<'EOF'
 
