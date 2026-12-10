@@ -47,7 +47,7 @@ jobs:
               ("topMargin = dp(12); bottomMargin = dp(14)",
                "topMargin = dp(4); bottomMargin = dp(4)"),
               ("LinearLayout.LayoutParams(-1, dp(60)).apply { bottomMargin = dp(10) }",
-               "LinearLayout.LayoutParams(-1, dp(60)).apply { bottomMargin = dp(12) }",
+               "LinearLayout.LayoutParams(-1, dp(60)).apply { bottomMargin = dp(12) }"),
               ("LinearLayout.LayoutParams(0, dp(54), 1f)",
                "LinearLayout.LayoutParams(0, dp(54), 1f).apply { leftMargin = dp(12); rightMargin = dp(12) }"),
                              ("        setContentView(root)\n        updateUi()",
