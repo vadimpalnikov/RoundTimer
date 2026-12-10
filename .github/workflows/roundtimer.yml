@@ -47,9 +47,9 @@ jobs:
               ("topMargin = dp(12); bottomMargin = dp(14)",
                "topMargin = dp(4); bottomMargin = dp(4)"),
               ("LinearLayout.LayoutParams(-1, dp(60)).apply { bottomMargin = dp(10) }",
-               "LinearLayout.LayoutParams(-1, dp(48)).apply { bottomMargin = dp(4) }"),
+               "LinearLayout.LayoutParams(-1, dp(60)).apply { bottomMargin = dp(12) }",
               ("LinearLayout.LayoutParams(0, dp(54), 1f)",
-               "LinearLayout.LayoutParams(0, dp(42), 1f).apply { leftMargin = dp(6); rightMargin = dp(6) }"),
+               "LinearLayout.LayoutParams(0, dp(54), 1f).apply { leftMargin = dp(12); rightMargin = dp(12) }"),
                              ("        setContentView(root)\n        updateUi()",
                "        setContentView(root)\n        root.setOnApplyWindowInsetsListener { view, insets ->\n            view.setPadding(dp(12) + insets.systemWindowInsetLeft, dp(8) + insets.systemWindowInsetTop, dp(12) + insets.systemWindowInsetRight, dp(6) + insets.systemWindowInsetBottom)\n            insets\n        }\n        root.requestApplyInsets()\n        updateUi()"),
           ]
