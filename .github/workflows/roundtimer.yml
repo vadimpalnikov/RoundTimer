@@ -145,7 +145,7 @@ jobs:
               'Fix prep duration and warning at prep start'
           )
           replace_service(
-              '                running = false; paused = false; phase = "WORK"; round = 1\n                warningPlayed = false\n                gongPlayer?.release(); gongPlayer = null\n                remaining = prefs?.getInt("work", 180) ?: 180',
+              '                running = false; paused = false; phase = "WORK"; round = 1\n                warningPlayed = false\n                gongPlayed = false\n                gongPlayer?.release(); gongPlayer = null\n                remaining = prefs?.getInt("work", 180) ?: 180',
               '                running = false; paused = false; phase = "PREP"; round = 1\n                warningPlayed = false\n                gongPlayer?.release(); gongPlayer = null\n                remaining = 10',
               'Reset home screen to ten-second preparation'
           )
@@ -154,6 +154,7 @@ jobs:
                   '        if (phase == "PREP") {',
                   '            phase = "WORK"',
                   '            warningPlayed = false',
+                  '            gongPlayed = false',
                   '            remaining = prefs?.getInt("work", 180) ?: 180',
                   '            signal(true)'
               ]),
@@ -162,6 +163,7 @@ jobs:
                   '            signal(true)',
                   '            phase = "WORK"',
                   '            warningPlayed = false',
+                  '            gongPlayed = false',
                   '            remaining = prefs?.getInt("work", 180) ?: 180'
               ]),
               'Play first-round start gong immediately before WORK begins'
