@@ -102,7 +102,7 @@ jobs:
           pattern = r'(?ms)^\s*val warning = prefs\?\.getInt\("warning", 10\) \?: 10\n\s*if \(.+?remaining <= warning\) \{.*?^\s*\}\n'
           new_tick = "\n".join([
               '                val warning = prefs?.getInt("warning", 10) ?: 10',
-              '                if ((phase == "WORK" || phase == "REST") && !warningPlayed && warning > 0 && remaining <= warning) {',
+              '                if ((phase == "PREP" || phase == "WORK" || phase == "REST") && !warningPlayed && warning > 0 && remaining <= warning) {',
               '                    warningPlayed = true',
               '                    gongSignal()',
               '                }',
@@ -114,7 +114,159 @@ jobs:
           service_text, count = re.subn(pattern, new_tick, service_text)
           if count != 1:
               raise SystemExit(f"Separate configured warning and final-second gong: expected one match, found {count}")
-          service_text = re.sub(r'(?m)^(\s*)warningPlayed = false$', r'\1warningPlayed = false\n\1gongPlayed = false', service_text)
+          service_text = re.sub(r'(?m)^(\s*)warningPlayed = false          advance_start = service_text.index("    private fun advance()")
+          advance_end = service_text.index("    private fun gongSignal()", advance_start)
+          advance_text = service_text[advance_start:advance_end]
+          gong_calls = list(re.finditer(r'(?m)^\s*signal\(true\)\s*$', advance_text))
+          if len(gong_calls) != 4:
+              raise SystemExit(f"Expected four transition gong calls, found {len(gong_calls)}")
+          for match in reversed(gong_calls[1:]):
+              advance_text = advance_text[:match.start()] + advance_text[match.end():]
+          service_text = service_text[:advance_start] + advance_text + service_text[advance_end:]
+          service_file.write_text(service_text, encoding="utf-8")
+          print("Configured warning uses selected seconds and beep; independent triple gong starts at 1 second before WORK/REST ends")
+          PY
+
+          grep -q 'applicationId = "com.example.roundtimer"' build.gradle.kts
+          sed -i 's/applicationId = "com.example.roundtimer"/applicationId = "com.vadimpalnikov.roundtimer"/' build.gradle.kts
+
+          sed -i -E 's/versionCode = [0-9]+/versionCode = 15/' build.gradle.kts
+          sed -i -E 's/versionName = "[^"]+"/versionName = "1.15"/' build.gradle.kts
+
+          cat >> build.gradle.kts <<'EOF'
+
+          android {
+              compileOptions {
+                  sourceCompatibility = JavaVersion.VERSION_17
+                  targetCompatibility = JavaVersion.VERSION_17
+              }
+
+              signingConfigs {
+                  create("release") {
+                      storeFile = file(System.getenv("KEYSTORE_PATH"))
+                      storePassword = System.getenv("KEYSTORE_PASSWORD")
+                      keyAlias = System.getenv("KEY_ALIAS")
+                      keyPassword = System.getenv("KEY_PASSWORD")
+                  }
+              }
+
+              buildTypes {
+                  getByName("release") {
+                      signingConfig = signingConfigs.getByName("release")
+                  }
+              }
+          }
+
+          tasks.withType<org.jetbrains.kotlin.gradle.tasks.KotlinCompile>().configureEach {
+              kotlinOptions {
+                  jvmTarget = "17"
+              }
+          }
+          EOF
+
+      - name: Add boxing gong audio
+        run: |
+          mkdir -p source/RoundTimer/app/src/main/res/raw
+          cp "boxing gong.mp3" source/RoundTimer/app/src/main/res/raw/boxing_gong.mp3
+
+      - name: Decode signing key
+        env:
+          KEYSTORE_BASE64: ${{ secrets.ROUND_TIMER_KEYSTORE_BASE64 }}
+        run: |
+          echo "$KEYSTORE_BASE64" | base64 --decode > "$KEYSTORE_PATH"
+          test -s "$KEYSTORE_PATH"
+
+      - name: Set up Java
+        uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          java-version: '17'
+
+      - name: Verify signing key
+        env:
+          KEYSTORE_PASSWORD: ${{ secrets.ROUND_TIMER_KEYSTORE_PASSWORD }}
+          KEY_ALIAS: ${{ secrets.ROUND_TIMER_KEY_ALIAS }}
+          KEY_PASSWORD: ${{ secrets.ROUND_TIMER_KEY_PASSWORD }}
+        run: |
+          keytool -certreq \
+            -keystore "$KEYSTORE_PATH" \
+            -storetype JKS \
+            -storepass "$KEYSTORE_PASSWORD" \
+            -keypass "$KEY_PASSWORD" \
+            -alias "$KEY_ALIAS" \
+            -file /tmp/roundtimer-test.csr
+          echo "Signing key verified"
+
+      - name: Set up Gradle
+        uses: gradle/actions/setup-gradle@v4
+        with:
+          gradle-version: '8.11.1'
+
+      - name: Build signed AAB
+        working-directory: source/RoundTimer
+        env:
+          KEYSTORE_PASSWORD: ${{ secrets.ROUND_TIMER_KEYSTORE_PASSWORD }}
+          KEY_ALIAS: ${{ secrets.ROUND_TIMER_KEY_ALIAS }}
+          KEY_PASSWORD: ${{ secrets.ROUND_TIMER_KEY_PASSWORD }}
+        run: gradle --no-daemon bundleRelease assembleRelease
+
+      - name: Upload AAB
+        uses: actions/upload-artifact@v4
+        with:
+          name: RoundTimer-release-aab
+          path: source/RoundTimer/app/build/outputs/bundle/release/app-release.aab
+          if-no-files-found: error
+          retention-days: 7
+      - name: Upload APK
+        uses: actions/upload-artifact@v4
+        with:
+          name: RoundTimer-release-apk
+          path: source/RoundTimer/app/build/outputs/apk/release/app-release.apk
+          if-no-files-found: error
+          retention-days: 7
+, r'\1warningPlayed = false\n\1gongPlayed = false', service_text)
+          replace_service(
+              '    private var phase = "WORK"',
+              '    private var phase = "PREP"',
+              'Initialize the home screen in preparation phase'
+          )
+          replace_service(
+              '    private var remaining = 180',
+              '    private var remaining = 10',
+              'Initialize preparation at ten seconds'
+          )
+          replace_service(
+              '        remaining = prefs?.getInt("work", 180) ?: 180',
+              '        remaining = 10',
+              'Initialize service status at ten seconds'
+          )
+          replace_service(
+              '                    remaining = prefs?.getInt("prep", 10) ?: 10\n                    if (remaining == 0) { phase = "WORK"; remaining = prefs?.getInt("work", 180) ?: 180 }',
+              '                    remaining = 10\n                    val warning = prefs?.getInt("warning", 10) ?: 10\n                    if (warning > 0 && remaining <= warning) { warningPlayed = true; gongSignal() }',
+              'Fix preparation duration and trigger configured warning during preparation'
+          )
+          replace_service(
+              '                running = false; paused = false; phase = "WORK"; round = 1\n                warningPlayed = false\n                gongPlayer?.release(); gongPlayer = null\n                remaining = prefs?.getInt("work", 180) ?: 180',
+              '                running = false; paused = false; phase = "PREP"; round = 1\n                warningPlayed = false\n                gongPlayer?.release(); gongPlayer = null\n                remaining = 10',
+              'Reset to ten-second preparation on home screen'
+          )
+          replace_service(
+              "\n".join([
+                  '        if (phase == "PREP") {',
+                  '            phase = "WORK"',
+                  '            warningPlayed = false',
+                  '            remaining = prefs?.getInt("work", 180) ?: 180',
+                  '            signal(true)'
+              ]),
+              "\n".join([
+                  '        if (phase == "PREP") {',
+                  '            signal(true)',
+                  '            phase = "WORK"',
+                  '            warningPlayed = false',
+                  '            remaining = prefs?.getInt("work", 180) ?: 180'
+              ]),
+              'Play the first-round start gong just before switching into WORK'
+          )
           advance_start = service_text.index("    private fun advance()")
           advance_end = service_text.index("    private fun gongSignal()", advance_start)
           advance_text = service_text[advance_start:advance_end]
