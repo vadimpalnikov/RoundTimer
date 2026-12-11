@@ -103,13 +103,13 @@ jobs:
               "remove late final gong"
           )
           replace_service(
-              '            warningPlayed = false\\n            remaining = prefs?.getInt("rest", 60) ?: 60\\n            signal(true)',
-              '            warningPlayed = false\\n            remaining = prefs?.getInt("rest", 60) ?: 60',
+              '            warningPlayed = false\n            remaining = prefs?.getInt("rest", 60) ?: 60\n            signal(true)',
+              '            warningPlayed = false\n            remaining = prefs?.getInt("rest", 60) ?: 60',
               "remove gong at round end"
           )
           replace_service(
-              '            warningPlayed = false\\n            remaining = prefs?.getInt("work", 180) ?: 180\\n            signal(true)',
-              '            warningPlayed = false\\n            remaining = prefs?.getInt("work", 180) ?: 180',
+              '            warningPlayed = false\n            remaining = prefs?.getInt("work", 180) ?: 180\n            signal(true)',
+              '            warningPlayed = false\n            remaining = prefs?.getInt("work", 180) ?: 180',
               "remove gong at rest end"
           )
           service_text = service_text.replace('remaining = prefs?.getInt("prep", 10) ?: 10', 'remaining = 10')
