@@ -99,8 +99,8 @@ jobs:
               '    private var warningPlayed = false\n    private var gongPlayed = false',
               'Add independent gong flag'
           )
-          pattern = r'(?ms)^\\s*val warning = prefs\\?\\.getInt\\("warning", 10\\) \\?: 10\\n\\s*if \\(.+?remaining <= warning\\) \\{.*?^\\s*\\}\\n'
-          new_tick = "\\n".join([
+          pattern = r'(?ms)^\s*val warning = prefs\?\.getInt\("warning", 10\) \?: 10\n\s*if \(.+?remaining <= warning\) \{.*?^\s*\}\n'
+          new_tick = "\n".join([
               '                val warning = prefs?.getInt("warning", 10) ?: 10',
               '                if ((phase == "WORK" || phase == "REST") && !warningPlayed && warning > 0 && remaining <= warning) {',
               '                    warningPlayed = true',
@@ -110,14 +110,11 @@ jobs:
               '                    gongPlayed = true',
               '                    gongSignal()',
               '                }'
-          ]) + "\\n"
+          ]) + "\n"
           service_text, count = re.subn(pattern, new_tick, service_text)
           if count != 1:
               raise SystemExit(f"Separate configured warning and final-second gong: expected one match, found {count}")
-          service_text = service_text.replace(
-              'warningPlayed = false',
-              'warningPlayed = false\n            gongPlayed = false'
-          )
+          service_text = re.sub(r'(?m)^(\\s*)warningPlayed = false$', r'\\1warningPlayed = false\\n\\1gongPlayed = false', service_text)
           service_file.write_text(service_text, encoding="utf-8")
           print("Configured warning uses selected seconds and beep; independent triple gong starts at 1 second before WORK/REST ends")
           PY
