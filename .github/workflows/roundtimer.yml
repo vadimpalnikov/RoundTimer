@@ -37,13 +37,13 @@ jobs:
           s = p.read_text(encoding="utf-8")
           # One-time repair: the previous build accidentally copied the gong-warning
           # setting into the workout preparation value. Restore the requested 10s default.
-          old_prefs_init = '        prefs = getSharedPreferences("round_timer", MODE_PRIVATE)\\n'
+          old_prefs_init = '        prefs = getSharedPreferences("round_timer", MODE_PRIVATE)\n'
           if old_prefs_init not in s:
               raise SystemExit("Preferences initialization pattern not found")
           s = s.replace(old_prefs_init, old_prefs_init +
-              '        if (!prefs.getBoolean("prep_warning_fix_v9", false)) {\\n' +
-              '            prefs.edit().putInt("prep", 10).putBoolean("prep_warning_fix_v9", true).apply()\\n' +
-              '        }\\n', 1)
+              '        if (!prefs.getBoolean("prep_warning_fix_v9", false)) {\n' +
+              '            prefs.edit().putInt("prep", 10).putBoolean("prep_warning_fix_v9", true).apply()\n' +
+              '        }\n', 1)
           replacements = [
               ('                    .putInt("warning", value(warning, 10, 1, 599))',
                '                    .putInt("warning", value(warning, 10, 0, 599))'),
@@ -100,47 +100,47 @@ jobs:
               service_text = service_text.replace(old, new, 1)
 
           replace_service(
-              '    private var warningPlayed = false\\n',
-              '    private var warningPlayed = false\\n    private var transitionSignalPlayed = false\\n',
+              '    private var warningPlayed = false\n',
+              '    private var warningPlayed = false\n    private var transitionSignalPlayed = false\n',
               "transition signal state"
           )
           replace_service(
               '                if (remaining == 0) advance()',
-              '                if ((phase == "WORK" || phase == "REST") && !transitionSignalPlayed && remaining <= 3 && remaining > 1) {\\n' +
-              '                    transitionSignalPlayed = true\\n' +
-              '                    signal(true)\\n' +
-              '                }\\n' +
+              '                if ((phase == "WORK" || phase == "REST") && !transitionSignalPlayed && remaining <= 3 && remaining > 1) {\n' +
+              '                    transitionSignalPlayed = true\n' +
+              '                    signal(true)\n' +
+              '                }\n' +
               '                if (remaining == 0) advance()',
               "pre-end phase gong"
           )
           replace_service(
-              '                    warningPlayed = false\\n                    remaining = prefs?.getInt("prep", 10) ?: 10',
-              '                    warningPlayed = false\\n                    transitionSignalPlayed = false\\n                    remaining = prefs?.getInt("prep", 10) ?: 10',
+              '                    warningPlayed = false\n                    remaining = prefs?.getInt("prep", 10) ?: 10',
+              '                    warningPlayed = false\n                    transitionSignalPlayed = false\n                    remaining = prefs?.getInt("prep", 10) ?: 10',
               "start phase state"
           )
           replace_service(
-              '                warningPlayed = false\\n                gongPlayer?.release(); gongPlayer = null',
-              '                warningPlayed = false\\n                transitionSignalPlayed = false\\n                gongPlayer?.release(); gongPlayer = null',
+              '                warningPlayed = false\n                gongPlayer?.release(); gongPlayer = null',
+              '                warningPlayed = false\n                transitionSignalPlayed = false\n                gongPlayer?.release(); gongPlayer = null',
               "reset phase state"
           )
           replace_service(
-              '            warningPlayed = false\\n            remaining = prefs?.getInt("work", 180) ?: 180\\n            signal(true)',
-              '            warningPlayed = false\\n            transitionSignalPlayed = false\\n            remaining = prefs?.getInt("work", 180) ?: 180\\n            signal(true)',
+              '            warningPlayed = false\n            remaining = prefs?.getInt("work", 180) ?: 180\n            signal(true)',
+              '            warningPlayed = false\n            transitionSignalPlayed = false\n            remaining = prefs?.getInt("work", 180) ?: 180\n            signal(true)',
               "preparation to first round"
           )
           replace_service(
-              '                running = false; paused = false\\n                signal(true)\\n                stopForeground(STOP_FOREGROUND_REMOVE)',
-              '                running = false; paused = false\\n                stopForeground(STOP_FOREGROUND_REMOVE)',
+              '                running = false; paused = false\n                signal(true)\n                stopForeground(STOP_FOREGROUND_REMOVE)',
+              '                running = false; paused = false\n                stopForeground(STOP_FOREGROUND_REMOVE)',
               "remove late final gong"
           )
           replace_service(
-              '            warningPlayed = false\\n            remaining = prefs?.getInt("rest", 60) ?: 60\\n            signal(true)',
-              '            warningPlayed = false\\n            transitionSignalPlayed = false\\n            remaining = prefs?.getInt("rest", 60) ?: 60',
+              '            warningPlayed = false\n            remaining = prefs?.getInt("rest", 60) ?: 60\n            signal(true)',
+              '            warningPlayed = false\n            transitionSignalPlayed = false\n            remaining = prefs?.getInt("rest", 60) ?: 60',
               "remove late round-end gong"
           )
           replace_service(
-              '            warningPlayed = false\\n            remaining = prefs?.getInt("work", 180) ?: 180\\n            signal(true)',
-              '            warningPlayed = false\\n            transitionSignalPlayed = false\\n            remaining = prefs?.getInt("work", 180) ?: 180',
+              '            warningPlayed = false\n            remaining = prefs?.getInt("work", 180) ?: 180\n            signal(true)',
+              '            warningPlayed = false\n            transitionSignalPlayed = false\n            remaining = prefs?.getInt("work", 180) ?: 180',
               "remove late rest-end gong"
           )
           service_file.write_text(service_text, encoding="utf-8")
