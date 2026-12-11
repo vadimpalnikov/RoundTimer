@@ -124,8 +124,8 @@ jobs:
               "reset phase state"
           )
           replace_service(
-              '            warningPlayed = false\n            remaining = prefs?.getInt("work", 180) ?: 180\n            signal(true)',
-              '            warningPlayed = false\n            transitionSignalPlayed = false\n            remaining = prefs?.getInt("work", 180) ?: 180\n            signal(true)',
+              '        if (phase == "PREP") {\n            phase = "WORK"\n            warningPlayed = false\n            remaining = prefs?.getInt("work", 180) ?: 180\n            signal(true)',
+              '        if (phase == "PREP") {\n            phase = "WORK"\n            warningPlayed = false\n            transitionSignalPlayed = false\n            remaining = prefs?.getInt("work", 180) ?: 180\n            signal(true)',
               "preparation to first round"
           )
           replace_service(
