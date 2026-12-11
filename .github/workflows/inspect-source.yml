@@ -1,9 +1,8 @@
-name: Inspect Round Timer settings and gong
+name: Inspect Round Timer source
 on:
   push:
     branches: [main]
-    paths:
-      - '.github/workflows/inspect-source.yml'
+    paths: ['.github/workflows/inspect-source.yml']
 permissions:
   contents: read
 jobs:
@@ -11,34 +10,23 @@ jobs:
     runs-on: ubuntu-latest
     steps:
       - uses: actions/checkout@v4
-      - name: Extract and inspect Kotlin sources and gong
+      - name: Inspect source
         run: |
           unzip -q RoundTimer_Android_Project.zip -d source
           python3 -m pip install --quiet mutagen --break-system-packages
           python3 - <<'PY'
           from pathlib import Path
           from mutagen import File
-          base = Path("source/RoundTimer/app/src/main")
+          base=Path("source/RoundTimer/app/src/main")
           for p in base.rglob("*"):
               if p.is_file() and "gong" in p.name.lower():
-                  a = File(p)
-                  print("AUDIO", p, "BYTES", p.stat().st_size, "DURATION", getattr(getattr(a, "info", None), "length", None))
+                  a=File(p); print("AUDIO",p,getattr(getattr(a,"info",None),"length",None))
           for p in base.rglob("*.kt"):
-              lines = p.read_text(encoding="utf-8", errors="replace").splitlines()
-              if p.name == "MainActivity.kt":
-                  print("\\n===== SETTINGS / PREP IN MAIN ACTIVITY:", p, "=====")
-                  hits = [i for i,l in enumerate(lines) if any(t in l.lower() for t in ("подготов", "warning", "numberfield", "settings", "настрой"))]
-                  shown=set()
-                  for i in hits:
-                      for j in range(max(0,i-5),min(len(lines),i+8)):
-                          if j not in shown:
-                              print(f"{j+1}: {lines[j]}")
-                              shown.add(j)
-                      print("---")
-              if "Service" in p.name or "service" in p.name.lower():
-                  if any(t in "\\n".join(lines) for t in ("warningPlayed", "advance()", "remaining")):
-                      print("\\n===== TIMER SERVICE:", p, "=====")
-                      for i,l in enumerate(lines,1):
-                          if any(t in l for t in ("warningPlayed", "remaining", "advance()", "MediaPlayer", "gongPlayer", "signal(")) or 40 <= i <= 130:
-                              print(f"{i}: {l}")
+              lines=p.read_text(encoding="utf-8",errors="replace").splitlines()
+              if p.name=="MainActivity.kt":
+                  print("===== MAIN SETTINGS =====")
+                  for i in range(166,min(320,len(lines))): print(f"{i+1}: {lines[i]}")
+              if p.name=="RoundTimerService.kt":
+                  print("===== SERVICE =====")
+                  for i in range(20,min(165,len(lines))): print(f"{i+1}: {lines[i]}")
           PY
