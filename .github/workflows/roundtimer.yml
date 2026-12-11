@@ -39,8 +39,6 @@ jobs:
                '                    .putInt("prep", value(warning, 10, 0, 599))'),
               ('                    .putInt("warning", value(warning, 10, 1, 599))',
                '                    .putInt("warning", value(warning, 10, 0, 599))'),
-              ('if ((phase == "PREP" || phase == "WORK" || phase == "REST") && !warningPlayed',
-               'if ((phase == "WORK" || phase == "REST") && !warningPlayed'),
               ("setPadding(dp(22), dp(22), dp(22), dp(18))",
                "setPadding(dp(12), dp(8), dp(12), dp(6))"),
               ("setPadding(0, dp(26), 0, dp(4))",
@@ -69,7 +67,24 @@ jobs:
               s = s.replace(old, new)
 
           p.write_text(s, encoding="utf-8")
-          print("Compact layout applied successfully")
+
+          # Remove the warning signal from the initial preparation countdown.
+          service_matches = []
+          for source_file in Path("src/main/java").rglob("*.kt"):
+              source_text = source_file.read_text(encoding="utf-8")
+              old = 'if ((phase == "PREP" || phase == "WORK" || phase == "REST") && !warningPlayed'
+              if old in source_text:
+                  service_matches.append((source_file, source_text))
+          if len(service_matches) != 1:
+              raise SystemExit(f"Expected one timer service warning condition, found {len(service_matches)}")
+          service_file, service_text = service_matches[0]
+          service_text = service_text.replace(
+              'if ((phase == "PREP" || phase == "WORK" || phase == "REST") && !warningPlayed',
+              'if ((phase == "WORK" || phase == "REST") && !warningPlayed',
+              1
+          )
+          service_file.write_text(service_text, encoding="utf-8")
+          print("Settings and preparation countdown changes applied successfully")
           PY
 
           grep -q 'applicationId = "com.example.roundtimer"' build.gradle.kts
