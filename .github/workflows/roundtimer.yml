@@ -28,6 +28,7 @@ jobs:
           cd source/RoundTimer/app
                     python3 - <<'PY'
           from pathlib import Path
+          import re
 
           matches = list(Path("src/main/java").rglob("MainActivity.kt"))
           if len(matches) != 1:
@@ -98,23 +99,21 @@ jobs:
               '    private var warningPlayed = false\n    private var gongPlayed = false',
               'Add independent gong flag'
           )
-          old_tick = '''                val warning = prefs?.getInt("warning", 10) ?: 10
-                if ((phase == "PREP" || phase == "WORK" || phase == "REST") && !warningPlayed && warning > 0 && remaining <= warning) {
-                    warningPlayed = true
-                    gongSignal()
-                }
-          '''
-          new_tick = '''                val warning = prefs?.getInt("warning", 10) ?: 10
-                if ((phase == "WORK" || phase == "REST") && !warningPlayed && warning > 0 && remaining <= warning) {
-                    warningPlayed = true
-                    signal(false)
-                }
-                if ((phase == "WORK" || phase == "REST") && !gongPlayed && remaining <= 1) {
-                    gongPlayed = true
-                    gongSignal()
-                }
-          '''
-          replace_service(old_tick, new_tick, 'Separate configured warning and final-second gong')
+          pattern = r'(?ms)^\\s*val warning = prefs\\?\\.getInt\\("warning", 10\\) \\?: 10\\n\\s*if \\(.+?remaining <= warning\\) \\{.*?^\\s*\\}\\n'
+          new_tick = "\\n".join([
+              '                val warning = prefs?.getInt("warning", 10) ?: 10',
+              '                if ((phase == "WORK" || phase == "REST") && !warningPlayed && warning > 0 && remaining <= warning) {',
+              '                    warningPlayed = true',
+              '                    signal(false)',
+              '                }',
+              '                if ((phase == "WORK" || phase == "REST") && !gongPlayed && remaining <= 1) {',
+              '                    gongPlayed = true',
+              '                    gongSignal()',
+              '                }'
+          ]) + "\\n"
+          service_text, count = re.subn(pattern, new_tick, service_text)
+          if count != 1:
+              raise SystemExit(f"Separate configured warning and final-second gong: expected one match, found {count}")
           service_text = service_text.replace(
               'warningPlayed = false',
               'warningPlayed = false\n            gongPlayed = false'
