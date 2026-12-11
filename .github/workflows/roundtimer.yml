@@ -135,8 +135,8 @@ jobs:
               'Initialize service at ten seconds'
           )
           replace_service(
-              '        remaining = prefs?.getInt("work", 180) ?: 180',
-              '        remaining = 10',
+              '        remaining = prefs?.getInt("work", 180) ?: 180\n    }\n\n    override fun onStartCommand',
+              '        remaining = 10\n    }\n\n    override fun onStartCommand',
               'Initialize service status at ten seconds'
           )
           replace_service(
