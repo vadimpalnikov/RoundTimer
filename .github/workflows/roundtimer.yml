@@ -24,7 +24,6 @@ jobs:
         run: |
           unzip -q RoundTimer_Android_Project.zip -d source
           test -d source/RoundTimer/app
-          zip -qr /tmp/roundtimer-source.zip source/RoundTimer
 
           cd source/RoundTimer/app
                     python3 - <<'PY'
@@ -80,19 +79,12 @@ jobs:
           p.write_text(s, encoding="utf-8")
 
           service_matches = []
-          for source_file in Path("src/main/java").rglob("*.kt"):
-              source_text = source_file.read_text(encoding="utf-8")
-              old = 'if ((phase == "PREP" || phase == "WORK" || phase == "REST") && !warningPlayed'
-              if old in source_text:
-                  service_matches.append((source_file, source_text))
+          for source_file in Path("src/main/java").rglob("RoundTimerService.kt"):
+              service_text = source_file.read_text(encoding="utf-8")
+              service_matches.append((source_file, service_text))
           if len(service_matches) != 1:
-              raise SystemExit(f"Expected one timer service warning condition, found {len(service_matches)}")
+              raise SystemExit(f"Expected one RoundTimerService.kt, found {len(service_matches)}")
           service_file, service_text = service_matches[0]
-          service_text = service_text.replace(
-              'if ((phase == "PREP" || phase == "WORK" || phase == "REST") && !warningPlayed',
-              'if ((phase == "WORK" || phase == "REST") && !warningPlayed',
-              1
-          )
 
           def replace_service(old, new, label):
               global service_text
@@ -101,22 +93,41 @@ jobs:
                   raise SystemExit(f"{label}: expected one match, found {count}")
               service_text = service_text.replace(old, new, 1)
 
-          # The preference remains editable, but the gong itself is fixed to the final second.
-          service_text = service_text.replace('prefs?.getInt("warning", 10) ?: 10', '1')
-          service_text = service_text.replace('private var phase = "WORK"', 'private var phase = "PREP"')
-          service_text = service_text.replace('private var remaining = 180', 'private var remaining = 10')
-          service_text = service_text.replace('remaining = prefs?.getInt("prep", 10) ?: 10', 'remaining = 10')
-          service_text = service_text.replace('remaining = prefs?.getInt("work", 180) ?: 180\n                handler.removeCallbacks(tick)', 'remaining = 10\n                phase = "PREP"\n                handler.removeCallbacks(tick)')
-          service_text = service_text.replace('remaining = prefs?.getInt("work", 180) ?: 180\n    }\n\n    override fun onStartCommand', 'remaining = 10\n    }\n\n    override fun onStartCommand')
+          replace_service(
+              '    private var warningPlayed = false',
+              '    private var warningPlayed = false\n    private var gongPlayed = false',
+              'Add independent gong flag'
+          )
+          old_tick = '''                val warning = prefs?.getInt("warning", 10) ?: 10
+                if ((phase == "PREP" || phase == "WORK" || phase == "REST") && !warningPlayed && warning > 0 && remaining <= warning) {
+                    warningPlayed = true
+                    gongSignal()
+                }
+'''
+          new_tick = '''                val warning = prefs?.getInt("warning", 10) ?: 10
+                if ((phase == "WORK" || phase == "REST") && !warningPlayed && warning > 0 && remaining <= warning) {
+                    warningPlayed = true
+                    signal(false)
+                }
+                if ((phase == "WORK" || phase == "REST") && !gongPlayed && remaining <= 1) {
+                    gongPlayed = true
+                    gongSignal()
+                }
+'''
+          replace_service(old_tick, new_tick, 'Separate configured warning and final-second gong')
+          service_text = service_text.replace(
+              'warningPlayed = false',
+              'warningPlayed = false\n            gongPlayed = false'
+          )
           service_file.write_text(service_text, encoding="utf-8")
-          print("Main screen and preparation countdown fixed at 10 seconds; warning gong and phase transition gong retained")
+          print("Configured warning uses selected seconds and beep; independent triple gong starts at 1 second before WORK/REST ends")
           PY
 
           grep -q 'applicationId = "com.example.roundtimer"' build.gradle.kts
           sed -i 's/applicationId = "com.example.roundtimer"/applicationId = "com.vadimpalnikov.roundtimer"/' build.gradle.kts
 
-          sed -i -E 's/versionCode = [0-9]+/versionCode = 12/' build.gradle.kts
-          sed -i -E 's/versionName = "[^"]+"/versionName = "1.12"/' build.gradle.kts
+          sed -i -E 's/versionCode = [0-9]+/versionCode = 13/' build.gradle.kts
+          sed -i -E 's/versionName = "[^"]+"/versionName = "1.13"/' build.gradle.kts
 
           cat >> build.gradle.kts <<'EOF'
 
@@ -148,13 +159,6 @@ jobs:
               }
           }
           EOF
-
-      - name: Upload source for inspection
-        uses: actions/upload-artifact@v4
-        with:
-          name: RoundTimer-source-inspection
-          path: /tmp/roundtimer-source.zip
-          retention-days: 1
 
       - name: Add boxing gong audio
         run: |
