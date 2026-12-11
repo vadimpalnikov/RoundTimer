@@ -35,15 +35,6 @@ jobs:
 
           p = matches[0]
           s = p.read_text(encoding="utf-8")
-          # One-time repair: the previous build accidentally copied the gong-warning
-          # setting into the workout preparation value. Restore the requested 10s default.
-          old_prefs_init = 'prefs = getSharedPreferences("round_timer", MODE_PRIVATE)'
-          if old_prefs_init not in s:
-              raise SystemExit("Preferences initialization pattern not found")
-          s = s.replace(old_prefs_init, old_prefs_init +
-              '\n        if (!prefs.getBoolean("prep_warning_fix_v9", false)) {\n' +
-              '            prefs.edit().putInt("prep", 10).putBoolean("prep_warning_fix_v9", true).apply()\n' +
-              '        }', 1)
           replacements = [
               ('                    .putInt("warning", value(warning, 10, 1, 599))',
                '                    .putInt("warning", value(warning, 10, 0, 599))'),
@@ -74,9 +65,11 @@ jobs:
                   raise SystemExit("Layout pattern not found: " + old)
               s = s.replace(old, new)
 
+          # Preparation countdown is fixed at 10 seconds and is not user-configurable.
+          s = s.replace('val prep = numberField("Подготовка перед стартом", "prep", 10, "сек.")\n', "")
+          s = s.replace('                    .putInt("prep", value(prep, 10, 0, 599))\n', '                    .putInt("prep", 10)\n')
           p.write_text(s, encoding="utf-8")
 
-          # Remove the warning signal from the initial preparation countdown.
           service_matches = []
           for source_file in Path("src/main/java").rglob("*.kt"):
               source_text = source_file.read_text(encoding="utf-8")
@@ -100,49 +93,11 @@ jobs:
               service_text = service_text.replace(old, new, 1)
 
           replace_service(
-              '    private var warningPlayed = false\n',
-              '    private var warningPlayed = false\n    private var transitionSignalPlayed = false\n',
-              "transition signal state"
-          )
-          replace_service(
-              '                if (remaining == 0) advance()',
-              '                if ((phase == "WORK" || phase == "REST") && !transitionSignalPlayed && remaining <= 3 && remaining > 1) {\n' +
-              '                    transitionSignalPlayed = true\n' +
-              '                    signal(true)\n' +
-              '                }\n' +
-              '                if (remaining == 0) advance()',
-              "pre-end phase gong"
-          )
-          replace_service(
-              '                    warningPlayed = false\n                    remaining = prefs?.getInt("prep", 10) ?: 10',
-              '                    warningPlayed = false\n                    transitionSignalPlayed = false\n                    remaining = prefs?.getInt("prep", 10) ?: 10',
-              "start phase state"
-          )
-          replace_service(
-              '                warningPlayed = false\n                gongPlayer?.release(); gongPlayer = null',
-              '                warningPlayed = false\n                transitionSignalPlayed = false\n                gongPlayer?.release(); gongPlayer = null',
-              "reset phase state"
-          )
-          replace_service(
-              '        if (phase == "PREP") {\n            phase = "WORK"\n            warningPlayed = false\n            remaining = prefs?.getInt("work", 180) ?: 180\n            signal(true)',
-              '        if (phase == "PREP") {\n            phase = "WORK"\n            warningPlayed = false\n            transitionSignalPlayed = false\n            remaining = prefs?.getInt("work", 180) ?: 180\n            signal(true)',
-              "preparation to first round"
-          )
-          replace_service(
               '                running = false; paused = false\n                signal(true)\n                stopForeground(STOP_FOREGROUND_REMOVE)',
               '                running = false; paused = false\n                stopForeground(STOP_FOREGROUND_REMOVE)',
               "remove late final gong"
           )
-          replace_service(
-              '            warningPlayed = false\n            remaining = prefs?.getInt("rest", 60) ?: 60\n            signal(true)',
-              '            warningPlayed = false\n            transitionSignalPlayed = false\n            remaining = prefs?.getInt("rest", 60) ?: 60',
-              "remove late round-end gong"
-          )
-          replace_service(
-              '            warningPlayed = false\n            remaining = prefs?.getInt("work", 180) ?: 180\n            signal(true)',
-              '            warningPlayed = false\n            transitionSignalPlayed = false\n            remaining = prefs?.getInt("work", 180) ?: 180',
-              "remove late rest-end gong"
-          )
+          service_text = service_text.replace('remaining = prefs?.getInt("prep", 10) ?: 10', 'remaining = 10')
           service_file.write_text(service_text, encoding="utf-8")
           print("Separate preparation and warning settings; phase-end gong moved 3 seconds before phase end")
           PY
@@ -150,8 +105,8 @@ jobs:
           grep -q 'applicationId = "com.example.roundtimer"' build.gradle.kts
           sed -i 's/applicationId = "com.example.roundtimer"/applicationId = "com.vadimpalnikov.roundtimer"/' build.gradle.kts
 
-          sed -i -E 's/versionCode = [0-9]+/versionCode = 9/' build.gradle.kts
-          sed -i -E 's/versionName = "[^"]+"/versionName = "1.9"/' build.gradle.kts
+          sed -i -E 's/versionCode = [0-9]+/versionCode = 10/' build.gradle.kts
+          sed -i -E 's/versionName = "[^"]+"/versionName = "1.10"/' build.gradle.kts
 
           cat >> build.gradle.kts <<'EOF'
 
