@@ -24,6 +24,7 @@ jobs:
         run: |
           unzip -q RoundTimer_Android_Project.zip -d source
           test -d source/RoundTimer/app
+          zip -qr /tmp/roundtimer-source.zip source/RoundTimer
 
           cd source/RoundTimer/app
                     python3 - <<'PY'
@@ -147,6 +148,13 @@ jobs:
               }
           }
           EOF
+
+      - name: Upload source for inspection
+        uses: actions/upload-artifact@v4
+        with:
+          name: RoundTimer-source-inspection
+          path: /tmp/roundtimer-source.zip
+          retention-days: 1
 
       - name: Add boxing gong audio
         run: |
