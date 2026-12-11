@@ -41,8 +41,8 @@ jobs:
           if old_prefs_init not in s:
               raise SystemExit("Preferences initialization pattern not found")
           s = s.replace(old_prefs_init, old_prefs_init +
-              '\\n        if (!prefs.getBoolean("prep_warning_fix_v9", false)) {\\n' +
-              '            prefs.edit().putInt("prep", 10).putBoolean("prep_warning_fix_v9", true).apply()\\n' +
+              '\n        if (!prefs.getBoolean("prep_warning_fix_v9", false)) {\n' +
+              '            prefs.edit().putInt("prep", 10).putBoolean("prep_warning_fix_v9", true).apply()\n' +
               '        }', 1)
           replacements = [
               ('                    .putInt("warning", value(warning, 10, 1, 599))',
