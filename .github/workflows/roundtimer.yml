@@ -117,7 +117,7 @@ jobs:
           for indent in ("                    ", "                ", "            "):
               service_text = service_text.replace(
                   indent + "warningPlayed = false",
-                  indent + "warningPlayed = false\\n" + indent + "gongPlayed = false"
+                  indent + "warningPlayed = false\n" + indent + "gongPlayed = false"
               )
           service_file.write_text(service_text, encoding="utf-8")
           print("Configured warning uses selected seconds and beep; independent triple gong starts at 1 second before WORK/REST ends")
