@@ -68,6 +68,11 @@ jobs:
           # Preparation countdown is fixed at 10 seconds and is not user-configurable.
           s = s.replace('val prep = numberField("Подготовка перед стартом", "prep", 10, "сек.")\n', "")
           s = s.replace('                    .putInt("prep", value(prep, 10, 0, 599))\n', '                    .putInt("prep", 10)\n')
+          init = 'prefs = getSharedPreferences("round_timer", MODE_PRIVATE)'
+          if init not in s:
+              raise SystemExit("Preferences initialization pattern not found")
+          s = s.replace(init, init + '\n        if (prefs.getInt("warning", 10) < 10) prefs.edit().putInt("warning", 10).apply()', 1)
+          s = s.replace('                    .putInt("warning", value(warning, 10, 0, 599))', '                    .putInt("warning", value(warning, 10, 10, 599))')
           p.write_text(s, encoding="utf-8")
 
           service_matches = []
@@ -97,9 +102,19 @@ jobs:
               '                running = false; paused = false\n                stopForeground(STOP_FOREGROUND_REMOVE)',
               "remove late final gong"
           )
+          replace_service(
+              '            warningPlayed = false\\n            remaining = prefs?.getInt("rest", 60) ?: 60\\n            signal(true)',
+              '            warningPlayed = false\\n            remaining = prefs?.getInt("rest", 60) ?: 60',
+              "remove gong at round end"
+          )
+          replace_service(
+              '            warningPlayed = false\\n            remaining = prefs?.getInt("work", 180) ?: 180\\n            signal(true)',
+              '            warningPlayed = false\\n            remaining = prefs?.getInt("work", 180) ?: 180',
+              "remove gong at rest end"
+          )
           service_text = service_text.replace('remaining = prefs?.getInt("prep", 10) ?: 10', 'remaining = 10')
           service_file.write_text(service_text, encoding="utf-8")
-          print("Separate preparation and warning settings; phase-end gong moved 3 seconds before phase end")
+          print("Fixed 10-second preparation; triple gong plays at least 10 seconds before phase end; no late transition gong")
           PY
 
           grep -q 'applicationId = "com.example.roundtimer"' build.gradle.kts
