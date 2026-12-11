@@ -11,14 +11,14 @@ jobs:
     runs-on: ubuntu-latest
     steps:
       - uses: actions/checkout@v4
-      - name: Extract and inspect audio
+      - name: Extract and inspect MainActivity initialization
         run: |
-          python3 -m pip install --quiet mutagen --break-system-packages
+          unzip -q RoundTimer_Android_Project.zip -d source
           python3 - <<'PY'
           from pathlib import Path
-          from mutagen import File
-          for p in [Path("boxing gong.mp3"), *Path("source/RoundTimer/app/src/main/res").rglob("*")]:
-              if p.is_file() and ("gong" in p.name.lower()):
-                  a = File(p)
-                  print("AUDIO", p, "SIZE", p.stat().st_size, "DURATION_SECONDS", getattr(getattr(a, "info", None), "length", None))
+          for p in Path("source/RoundTimer/app/src/main/java").rglob("MainActivity.kt"):
+              print("=== MAIN ACTIVITY ===")
+              for i, line in enumerate(p.read_text(encoding="utf-8").splitlines(), 1):
+                  if i <= 130:
+                      print(f"{i}: {line}")
           PY
