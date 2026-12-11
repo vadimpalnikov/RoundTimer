@@ -15,14 +15,17 @@ jobs:
         shell: bash
         run: |
           unzip -q RoundTimer_Android_Project.zip -d source
-          echo "=== AUDIO FILES ==="
-          find source/RoundTimer/app/src/main/res -type f | sort | grep -E 'gong|sound|audio' || true
-          while IFS= read -r f; do
-            echo "=== DURATION: $f ==="
-            ffprobe -v error -show_entries format=duration -of default=noprint_wrappers=1:nokey=1 "$f" || true
-          done < <(find source/RoundTimer/app/src/main/res -type f | grep -E 'gong|sound|audio')
           python3 - <<'PY'
           from pathlib import Path
+          import wave
+          for p in Path("source/RoundTimer/app/src/main/res").rglob("*"):
+              if p.is_file() and ("gong" in p.name.lower() or "sound" in p.name.lower()):
+                  print("AUDIO", p, "SIZE", p.stat().st_size)
+                  try:
+                      with wave.open(str(p), "rb") as w:
+                          print("DURATION_SECONDS", w.getnframes() / float(w.getframerate()))
+                  except Exception as e:
+                      print("WAVE_INFO_ERROR", e)
           for p in Path("source/RoundTimer/app/src/main/java").rglob("RoundTimerService.kt"):
               lines = p.read_text(encoding="utf-8").splitlines()
               print("=== SERVICE COMPLETE ===")
