@@ -108,8 +108,8 @@ jobs:
               "remove gong at round end"
           )
           replace_service(
-              '            warningPlayed = false\n            remaining = prefs?.getInt("work", 180) ?: 180\n            signal(true)',
-              '            warningPlayed = false\n            remaining = prefs?.getInt("work", 180) ?: 180',
+              '        } else {\n            phase = "WORK"; round += 1\n            warningPlayed = false\n            remaining = prefs?.getInt("work", 180) ?: 180\n            signal(true)',
+              '        } else {\n            phase = "WORK"; round += 1\n            warningPlayed = false\n            remaining = prefs?.getInt("work", 180) ?: 180',
               "remove gong at rest end"
           )
           service_text = service_text.replace('remaining = prefs?.getInt("prep", 10) ?: 10', 'remaining = 10')
