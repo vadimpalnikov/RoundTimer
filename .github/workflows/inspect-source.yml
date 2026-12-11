@@ -11,25 +11,14 @@ jobs:
     runs-on: ubuntu-latest
     steps:
       - uses: actions/checkout@v4
-      - name: Extract and inspect timer source and audio
-        shell: bash
+      - name: Extract and inspect audio
         run: |
-          unzip -q RoundTimer_Android_Project.zip -d source
+          python3 -m pip install --quiet mutagen --break-system-packages
           python3 - <<'PY'
           from pathlib import Path
-          import wave
-          for p in Path("source/RoundTimer/app/src/main/res").rglob("*"):
-              if p.is_file() and ("gong" in p.name.lower() or "sound" in p.name.lower()):
-                  print("AUDIO", p, "SIZE", p.stat().st_size)
-                  try:
-                      with wave.open(str(p), "rb") as w:
-                          print("DURATION_SECONDS", w.getnframes() / float(w.getframerate()))
-                  except Exception as e:
-                      print("WAVE_INFO_ERROR", e)
-          for p in Path("source/RoundTimer/app/src/main/java").rglob("RoundTimerService.kt"):
-              lines = p.read_text(encoding="utf-8").splitlines()
-              print("=== SERVICE COMPLETE ===")
-              for i, line in enumerate(lines, 1):
-                  if 35 <= i <= 170:
-                      print(f"{i}: {line}")
+          from mutagen import File
+          for p in [Path("boxing gong.mp3"), *Path("source/RoundTimer/app/src/main/res").rglob("*")]:
+              if p.is_file() and ("gong" in p.name.lower()):
+                  a = File(p)
+                  print("AUDIO", p, "SIZE", p.stat().st_size, "DURATION_SECONDS", getattr(getattr(a, "info", None), "length", None))
           PY
