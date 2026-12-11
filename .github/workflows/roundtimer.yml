@@ -73,6 +73,11 @@ jobs:
               raise SystemExit("Preferences initialization pattern not found")
           s = s.replace(init, init + '\n        if (prefs.getInt("warning", 10) < 10) prefs.edit().putInt("warning", 10).apply()', 1)
           s = s.replace('                    .putInt("warning", value(warning, 10, 0, 599))', '                    .putInt("warning", value(warning, 10, 10, 599))')
+          s = s.replace('private var secondsLeft = 180', 'private var secondsLeft = 10')
+          s = s.replace('private var phase = "WORK"', 'private var phase = "PREP"')
+          s = s.replace('secondsLeft = prefs.getInt("work", 180)\n        buildUi()', 'secondsLeft = 10\n        buildUi()')
+          s = s.replace('"PREP" -> prefs.getInt("prep", 10)', '"PREP" -> 10')
+          s = s.replace('secondsLeft = prefs.getInt("work", 180)\n                updateUi()', 'secondsLeft = 10\n                phase = "PREP"\n                updateUi()')
           p.write_text(s, encoding="utf-8")
 
           service_matches = []
@@ -97,31 +102,20 @@ jobs:
                   raise SystemExit(f"{label}: expected one match, found {count}")
               service_text = service_text.replace(old, new, 1)
 
-          replace_service(
-              '                running = false; paused = false\n                signal(true)\n                stopForeground(STOP_FOREGROUND_REMOVE)',
-              '                running = false; paused = false\n                stopForeground(STOP_FOREGROUND_REMOVE)',
-              "remove late final gong"
-          )
-          replace_service(
-              '            warningPlayed = false\n            remaining = prefs?.getInt("rest", 60) ?: 60\n            signal(true)',
-              '            warningPlayed = false\n            remaining = prefs?.getInt("rest", 60) ?: 60',
-              "remove gong at round end"
-          )
-          replace_service(
-              '        } else {\n            phase = "WORK"; round += 1\n            warningPlayed = false\n            remaining = prefs?.getInt("work", 180) ?: 180\n            signal(true)',
-              '        } else {\n            phase = "WORK"; round += 1\n            warningPlayed = false\n            remaining = prefs?.getInt("work", 180) ?: 180',
-              "remove gong at rest end"
-          )
+          service_text = service_text.replace('private var phase = "WORK"', 'private var phase = "PREP"')
+          service_text = service_text.replace('private var remaining = 180', 'private var remaining = 10')
           service_text = service_text.replace('remaining = prefs?.getInt("prep", 10) ?: 10', 'remaining = 10')
+          service_text = service_text.replace('remaining = prefs?.getInt("work", 180) ?: 180\n                handler.removeCallbacks(tick)', 'remaining = 10\n                phase = "PREP"\n                handler.removeCallbacks(tick)')
+          service_text = service_text.replace('remaining = prefs?.getInt("work", 180) ?: 180\n    }\n\n    override fun onStartCommand', 'remaining = 10\n    }\n\n    override fun onStartCommand')
           service_file.write_text(service_text, encoding="utf-8")
-          print("Fixed 10-second preparation; triple gong plays at least 10 seconds before phase end; no late transition gong")
+          print("Main screen and preparation countdown fixed at 10 seconds; warning gong and phase transition gong retained")
           PY
 
           grep -q 'applicationId = "com.example.roundtimer"' build.gradle.kts
           sed -i 's/applicationId = "com.example.roundtimer"/applicationId = "com.vadimpalnikov.roundtimer"/' build.gradle.kts
 
-          sed -i -E 's/versionCode = [0-9]+/versionCode = 10/' build.gradle.kts
-          sed -i -E 's/versionName = "[^"]+"/versionName = "1.10"/' build.gradle.kts
+          sed -i -E 's/versionCode = [0-9]+/versionCode = 11/' build.gradle.kts
+          sed -i -E 's/versionName = "[^"]+"/versionName = "1.11"/' build.gradle.kts
 
           cat >> build.gradle.kts <<'EOF'
 
