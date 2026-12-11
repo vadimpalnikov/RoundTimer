@@ -103,7 +103,7 @@ jobs:
                     warningPlayed = true
                     gongSignal()
                 }
-'''
+          '''
           new_tick = '''                val warning = prefs?.getInt("warning", 10) ?: 10
                 if ((phase == "WORK" || phase == "REST") && !warningPlayed && warning > 0 && remaining <= warning) {
                     warningPlayed = true
@@ -113,7 +113,7 @@ jobs:
                     gongPlayed = true
                     gongSignal()
                 }
-'''
+          '''
           replace_service(old_tick, new_tick, 'Separate configured warning and final-second gong')
           service_text = service_text.replace(
               'warningPlayed = false',
