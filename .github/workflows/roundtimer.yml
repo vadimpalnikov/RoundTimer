@@ -71,8 +71,6 @@ jobs:
           init = 'prefs = getSharedPreferences("round_timer", MODE_PRIVATE)'
           if init not in s:
               raise SystemExit("Preferences initialization pattern not found")
-          s = s.replace(init, init + '\n        if (prefs.getInt("warning", 10) < 10) prefs.edit().putInt("warning", 10).apply()', 1)
-          s = s.replace('                    .putInt("warning", value(warning, 10, 0, 599))', '                    .putInt("warning", value(warning, 10, 10, 599))')
           s = s.replace('private var secondsLeft = 180', 'private var secondsLeft = 10')
           s = s.replace('private var phase = "WORK"', 'private var phase = "PREP"')
           s = s.replace('secondsLeft = prefs.getInt("work", 180)\n        buildUi()', 'secondsLeft = 10\n        buildUi()')
@@ -102,6 +100,8 @@ jobs:
                   raise SystemExit(f"{label}: expected one match, found {count}")
               service_text = service_text.replace(old, new, 1)
 
+          # The preference remains editable, but the gong itself is fixed to the final second.
+          service_text = service_text.replace('prefs?.getInt("warning", 10) ?: 10', '1')
           service_text = service_text.replace('private var phase = "WORK"', 'private var phase = "PREP"')
           service_text = service_text.replace('private var remaining = 180', 'private var remaining = 10')
           service_text = service_text.replace('remaining = prefs?.getInt("prep", 10) ?: 10', 'remaining = 10')
@@ -114,8 +114,8 @@ jobs:
           grep -q 'applicationId = "com.example.roundtimer"' build.gradle.kts
           sed -i 's/applicationId = "com.example.roundtimer"/applicationId = "com.vadimpalnikov.roundtimer"/' build.gradle.kts
 
-          sed -i -E 's/versionCode = [0-9]+/versionCode = 11/' build.gradle.kts
-          sed -i -E 's/versionName = "[^"]+"/versionName = "1.11"/' build.gradle.kts
+          sed -i -E 's/versionCode = [0-9]+/versionCode = 12/' build.gradle.kts
+          sed -i -E 's/versionName = "[^"]+"/versionName = "1.12"/' build.gradle.kts
 
           cat >> build.gradle.kts <<'EOF'
 
